@@ -1,880 +1,649 @@
-<template v-if="section && section.links">
-  <nav class="sidenav collapsed" :class2="{ collapsed: ui.isCollapsed }">
-    <!-- Gradient accent line -->
-    <div class="sidenav-line" />
+<template>
+  <aside
+    class="sidenav"
+    :class="[
+      `style-${ui.sidebarStyle}`,
+      { 'is-collapsed': effectiveCollapsed, 'is-dark': ui.isDark }
+    ]"
+    :style="navStyle"
+    @mouseenter="handleMouseEnter"
+    @mouseleave="handleMouseLeave"
+  >
+    <!-- Accent edge line -->
+    <div class="sn-edge" />
+
     <!-- ── Header ── -->
-    <div class="s-header">
-      <div class="logo-wrap">
-        <div class="logo-gem">IE</div>
-        <span class="logo-name">Integrated</span>
-        <span class="logo-ver">ENTERPRISE</span>
+    <div class="sn-header">
+      <div class="sn-logo">
+        <div class="logo-gem">
+          <span>IE</span>
+        </div>
+        <Transition name="fade-slide">
+          <div v-if="!effectiveCollapsed" class="logo-text">
+            <span class="logo-name">Integrated</span>
+            <span class="logo-badge">ENTERPRISE</span>
+          </div>
+        </Transition>
       </div>
-      <button class="collapse-btn" @click="ui.toggleCollapse()" title="Collapse sidebar (Ctrl+B)" v-if="false">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <polyline points="15 18 9 12 15 6" />
-        </svg>
-      </button>
+      <Transition name="fade-slide">
+        <button
+          v-if="!effectiveCollapsed"
+          class="collapse-btn"
+          @click="ui.toggleCollapse()"
+          title="Collapse sidebar"
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+      </Transition>
     </div>
 
     <!-- ── Search ── -->
-    <div class="s-search" :class="{ hidden: ui.isCollapsed }">
-      <div class="s-search-inner">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input type="text" placeholder="Search modules…" v-model="searchQuery" />
-      </div>
-    </div>
-
-    <!-- ── Nav Items ── -->
-    <div class="s-scroll">
-      <div v-for="group in filteredNav" :key="group.group" class="nav-group">
-        <div class="group-label">{{ group.group }}</div>
-        <div v-for="link in group.links" :key="link.id" class="ni" :data-lbl="link.label">
-          <button class="nb" :class="{ act: ui.flyoutId === link.id }" @click="ui.openFlyout(link.id)">
-            <div class="n-ico1">{{ link.id.toUpperCase() }}</div>
-            <router-link v-for="lnk in section?.links" :key="lnk.t" :to="'/view/' + lnk.path" class="drop-lnk">
-              {{ lnk.t }}
-            </router-link>
-            <span class="n-lbl">{{ link.label }}</span>
-            <svg class="n-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <polyline points="6 9 12 15 18 9" />
+    <Transition name="height-fade">
+      <div v-if="ui.showSearch && !effectiveCollapsed" class="sn-search">
+        <div class="search-inner" :class="{ focused: searchFocused }">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Search modules…"
+            @focus="searchFocused = true"
+            @blur="searchFocused = false"
+          />
+          <button v-if="searchQuery" class="search-clear" @click="searchQuery = ''">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
           </button>
         </div>
       </div>
+    </Transition>
+
+    <!-- Collapsed search icon -->
+    <div v-if="ui.showSearch && effectiveCollapsed" class="sn-collapsed-search" @click="ui.toggleCollapse()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
     </div>
 
-    <!-- ── Footer ── -->     
-    <div class="s-foot">
+    <!-- ── Nav Scroll Area ── -->
+    <div class="sn-scroll">
+      <div v-for="group in filteredNav" :key="group.group" class="nav-group">
+
+        <!-- Group label -->
+        <Transition name="fade-slide">
+          <div v-if="!effectiveCollapsed" class="group-label">{{ group.group }}</div>
+        </Transition>
+        <div v-if="effectiveCollapsed" class="group-divider" />
+
+        <!-- Nav items -->
+        <div
+          v-for="link in group.links"
+          :key="link.id"
+          class="nav-item"
+          :title="effectiveCollapsed ? link.label : undefined"
+        >
+          <!-- Active indicator -->
+          <div v-if="ui.activeId === link.id || ui.flyoutId === link.id" class="active-bar" />
+
+          <button
+            class="nav-btn"
+            :class="{ active: ui.activeId === link.id || ui.flyoutId === link.id, 'is-open': ui.flyoutId === link.id }"
+            @click="handleNavClick(link.id)"
+          >
+            <!-- Icon -->
+            <div v-if="ui.showIcons" class="nav-icon" :class="{ active: ui.activeId === link.id }">
+              {{ link.icon }}
+            </div>
+
+            <!-- Label + chevron -->
+            <Transition name="fade-slide">
+              <div v-if="!effectiveCollapsed" class="nav-label-wrap">
+                <span class="nav-label">{{ link.label }}</span>
+                <span v-if="ui.showBadges && link.badge" class="nav-badge">{{ link.badge }}</span>
+                <svg
+                  class="nav-chev"
+                  :class="{ rotated: ui.flyoutId === link.id }"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                >
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+            </Transition>
+
+            <!-- Collapsed badge dot -->
+            <span v-if="effectiveCollapsed && ui.showBadges && link.badge" class="badge-dot" />
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div v-if="filteredNav.length === 0 && !effectiveCollapsed" class="search-empty">
+        <span>No results for "{{ searchQuery }}"</span>
+      </div>
+    </div>
+
+    <!-- ── Footer ── -->
+    <div class="sn-footer">
+      <!-- Quick action buttons -->
+      <Transition name="height-fade">
+        <div v-if="!effectiveCollapsed" class="footer-actions">
+          <button class="footer-btn" @click="ui.openSettings()" title="Settings">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41M22 12h-2M4 12H2M12 22v-2M12 4V2"/>
+            </svg>
+            <span>Settings</span>
+          </button>
+          <button v-if="ui.isCollapsed" class="footer-btn expand-btn" @click="ui.toggleCollapse()" title="Expand">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </div>
+      </Transition>
+
       <!-- User row -->
-      <div class="u-row">
-        <div class="avatar" @click.stop="profileclick">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2">
-            <path d="M20 21a8 8 0 10-16 0"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-        </div>
+      <div class="user-row" ref="userRowRef">
+        <button
+          class="user-btn"
+          :class="{ active: ui.profileOpen, collapsed: effectiveCollapsed }"
+          @click.stop="ui.profileOpen = !ui.profileOpen"
+        >
+          <div class="user-avatar">MK</div>
+          <Transition name="fade-slide">
+            <div v-if="!effectiveCollapsed" class="user-info">
+              <span class="user-name">Manikandan</span>
+              <span class="user-role">Developer</span>
+            </div>
+          </Transition>
+          <Transition name="fade-slide">
+            <svg v-if="!effectiveCollapsed" class="user-chev" :class="{ rotated: ui.profileOpen }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </Transition>
+        </button>
+
+        <!-- Profile popup -->
+        <Transition name="popup">
+          <div
+            v-if="ui.profileOpen"
+            class="profile-popup"
+            :class="{ 'popup-right': effectiveCollapsed }"
+            ref="profilePopupRef"
+            @click.stop
+          >
+            <div class="pp-head">
+              <div class="pp-avatar">MK</div>
+              <div class="pp-info">
+                <div class="pp-name">Manikandan K</div>
+                <div class="pp-email">mani.dev@enterprise.com</div>
+              </div>
+              <span class="pp-status">● Online</span>
+            </div>
+            <div class="pp-divider" />
+            <div class="pp-menu">
+              <button class="pp-btn" @click="goProfile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                View Profile
+              </button>
+              <button class="pp-btn" @click="openSettings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M22 12h-2M4 12H2M12 4V2"/></svg>
+                Account Settings
+              </button>
+              <button class="pp-btn" @click="openSettings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                Appearance
+              </button>
+            </div>
+            <div class="pp-divider" />
+            <button class="pp-btn danger">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Sign Out
+            </button>
+          </div>
+        </Transition>
       </div>
 
-      <!-- Profile Popup -->
-      <div v-if="showProfile" ref="profilePopup" class="profile-popup">
-        <div class="profile-head">
-          <div class="avatar big">MK</div>
-          <div>
-            <div class="p-name">Manikandan</div>
-            <div class="p-role">Developer</div>
-          </div>
-        </div>
-
-        <div class="profile-menu">
-          <button @click="goProfile">View Profile</button>
-          <button @click="settingclick">Account Settings</button>
-          <button class="danger">Logout</button>
-        </div>
+      <!-- Collapsed settings icon -->
+      <div v-if="effectiveCollapsed" class="collapsed-footer-icons">
+        <button class="cf-btn" @click="ui.openSettings()" title="Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M22 12h-2M4 12H2M12 22v-2M12 4V2"/>
+          </svg>
+        </button>
+        <button class="cf-btn" @click="ui.toggleCollapse()" title="Expand sidebar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
       </div>
     </div>
-    
 
-    <!-- ── Flyout ── -->
+    <!-- ── Side Flyout ── -->
     <SideFlyout />
-  </nav>
+  </aside>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUIStore } from '@/stores/ui'
 import { useNavData } from '@/composables/useNavData'
 import SideFlyout from './SideFlyout.vue'
 
 const router = useRouter()
-const showProfile = ref(false)
-const profileMenuRef = ref(null) 
-const profilePopup = ref(null)
-
-const profileclick = () => {
-  showProfile.value = !showProfile.value
-}
-const handleClickOutside = (event) => {
-  if (profilePopup.value &&!profilePopup.value.contains(event.target)) 
-  {
-    showProfile.value = false
-  }
-}
-const settingclick=()=>{
-  ui.openSettings();
-  showProfile.value = false
-}
-onMounted(() => {
-  document.addEventListener("click", handleClickOutside)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener("click", handleClickOutside)
-});
-const ui = useUIStore()
+const ui     = useUIStore()
 const { NAV } = useNavData()
-const searchQuery = ref('')
 
-const filteredNav = computed(() => {
-  const term = searchQuery.value.toLowerCase()
-  if (!term) return NAV
-  return NAV.map(g => ({
-    ...g,
-    links: g.links.filter(l =>
-      l.label.toLowerCase().includes(term) ||
-      l.desc.toLowerCase().includes(term)
-    ),
-  })).filter(g => g.links.length)
+const searchQuery    = ref('')
+const searchFocused  = ref(false)
+const isHovering     = ref(false)
+const userRowRef     = ref(null)
+const profilePopupRef = ref(null)
+
+// Effective collapsed state (respects hover-expand)
+const effectiveCollapsed = computed(() =>
+  ui.isCollapsed && !(ui.hoverExpand && isHovering.value)
+)
+
+// Dynamic sidebar style
+const navStyle = computed(() => {
+  const a = ui.accent
+  const tk = ui.tokens
+  const baseStyle = {
+    '--sidebar-actual-w': effectiveCollapsed.value ? '64px' : ui.sidebarWidth + 'px',
+    'font-size': ui.cssVars['--fs'],
+  }
+
+  if (ui.sidebarStyle === 'glass') {
+    return {
+      ...baseStyle,
+      background: ui.isDark ? 'rgba(13,17,23,0.82)' : 'rgba(255,255,255,0.82)',
+      backdropFilter: 'blur(24px) saturate(180%)',
+      borderRight: `1px solid ${tk.navBorder}`,
+    }
+  }
+  if (ui.sidebarStyle === 'gradient') {
+    return {
+      ...baseStyle,
+      background: ui.isDark
+        ? `linear-gradient(175deg, #111520 0%, ${a.hex}22 100%)`
+        : `linear-gradient(175deg, #ffffff 0%, ${a.hex}14 100%)`,
+      borderRight: `1px solid ${a.hex}30`,
+      boxShadow: `4px 0 40px ${a.glow}`,
+    }
+  }
+  if (ui.sidebarStyle === 'minimal') {
+    return {
+      ...baseStyle,
+      background: 'transparent',
+      borderRight: 'none',
+      boxShadow: 'none',
+    }
+  }
+  return {
+    ...baseStyle,
+    background: tk.nav,
+    borderRight: `1px solid ${tk.navBorder}`,
+  }
 })
+
+// Filtered nav
+const filteredNav = computed(() => {
+  const q = searchQuery.value.toLowerCase()
+  if (!q) return NAV
+  return NAV
+    .map(g => ({ ...g, links: g.links.filter(l =>
+      l.label.toLowerCase().includes(q) || l.desc.toLowerCase().includes(q)
+    )}))
+    .filter(g => g.links.length)
+})
+
+function handleMouseEnter() { isHovering.value = true }
+function handleMouseLeave() { isHovering.value = false }
+
+function handleNavClick(id) {
+  ui.activeId = id
+  ui.openFlyout(id)
+}
 
 function goProfile() {
+  ui.profileOpen = false
   ui.closeAll()
-  router.push('/profile')
-  showProfile.value = false
+  try { router.push('/profile') } catch {}
 }
 
- 
+function openSettings() {
+  ui.profileOpen = false
+  ui.openSettings()
+}
+
+// Close profile popup on outside click
+function handleClickOutside(e) {
+  if (!userRowRef.value?.contains(e.target)) {
+    ui.profileOpen = false
+  }
+}
+
+onMounted(() => document.addEventListener('mousedown', handleClickOutside))
+onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutside))
 </script>
 
 <style scoped>
-  a {
-    color: white;
-    text-decoration: none;
-  }
-
-  /* ── Sidenav Shell ── */
+/* ── Shell ─────────────────────────────────────────── */
 .sidenav {
-  width: var(--sidebar-width);
-  background: var(--nav-bg);
+  width: var(--sidebar-actual-w, var(--sidebar-w));
+  min-width: var(--sidebar-actual-w, var(--sidebar-w));
+  height: 100vh;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  height: 100vh;
   position: relative;
   z-index: 300;
-  transition: width var(--tr), transform var(--tr), opacity var(--tr);
+  transition: width var(--tr), min-width var(--tr), background var(--tr), box-shadow var(--tr);
   overflow: visible;
 }
-  .sidenav-line {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 1px;
-    background: linear-gradient(180deg, transparent, var(--accent), transparent);
-    opacity: .25;
-    pointer-events: none;
-  }
 
-  .sidenav.collapsed {
-    width: var(--sidebar-collapsed);
-  }
+/* Glass backdrop only when style-glass */
+.sidenav.style-glass { backdrop-filter: blur(24px) saturate(180%); }
 
-  /* Header */
-  .s-header {
-    padding: 0 14px;
-    height: 62px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--nav-border);
-    flex-shrink: 0;
-  }
+/* ── Accent edge ───────────────────────────────────── */
+.sn-edge {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 1px;
+  background: linear-gradient(180deg, transparent 0%, var(--accent) 50%, transparent 100%);
+  opacity: 0.3; pointer-events: none; z-index: 1;
+}
+.style-minimal .sn-edge { opacity: 0.15; }
 
-  .logo-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    overflow: hidden;
-  }
-
-  .logo-gem {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    flex-shrink: 0;
-    background: linear-gradient(135deg, var(--accent), var(--accent-light));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 13px;
-    color: #fff;
-    box-shadow: 0 2px 10px var(--accent-glow);
-  }
-
-  .logo-name {
-    font-family: 'Sora', sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    color: #fff;
-    white-space: nowrap;
-  }
-
-  .logo-ver {
-    font-size: 9px;
-    background: var(--accent-badge);
-    color: var(--accent-light);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-weight: 700;
-    letter-spacing: .5px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .collapsed .logo-name,
-  .collapsed .logo-ver {
-    display: none;
-  }
-
-  .collapse-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    border: none;
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--nav-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: all .2s;
-  }
-
-  .collapse-btn:hover {
-    background: var(--accent);
-    color: #fff;
-  }
-
-  .collapse-btn svg {
-    transition: transform var(--tr);
-  }
-
-  .collapsed .collapse-btn svg {
-    transform: rotate(180deg);
-  }
-
-  /* Search */
-  .s-search {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--nav-border);
-    flex-shrink: 0;
-    transition: all .2s;
-  }
-
-  .s-search.hidden {
-    height: 0;
-    padding: 0;
-    overflow: hidden;
-    opacity: 0;
-  }
-
-  .s-search-inner {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 8px;
-    padding: 7px 10px;
-    transition: all .2s;
-  }
-
-  .s-search-inner:focus-within {
-    background: rgba(255, 255, 255, 0.10);
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-glow);
-  }
-
-  .s-search-inner input {
-    background: none;
-    border: none;
-    outline: none;
-    color: var(--nav-text);
-    font-size: 12px;
-    font-family: inherit;
-    width: 100%;
-  }
-
-  .s-search-inner input::placeholder {
-    color: var(--nav-muted);
-  }
-
-  .s-search-inner svg {
-    color: var(--nav-muted);
-    flex-shrink: 0;
-  }
-
-  /* Nav Scroll */
-  .s-scroll {
-    flex: 1;
-    /* overflow-y: auto; */
-    padding: 8px 0;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.06) transparent;
-  }
-
-  /* .nav-group {
-    margin-bottom: 18px;
-  } */
-
-  .group-label {
-    padding: 0 18px;
-    margin-bottom: 4px;
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--nav-muted);
-    opacity: .5;
-    white-space: nowrap;
-    transition: all .2s;
-  }
-
-  .collapsed .group-label {
-    opacity: 0;
-    height: 0;
-    margin: 0;
-    padding: 0;
-    pointer-events: none;
-  }
-
-  .ni {
-    margin: 1px 8px;
-    position: relative;
-  }
-
-  .nb {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: var(--nav-muted);
-    font-size: 13px;
-    font-weight: 500;
-    font-family: inherit;
-    text-align: left;
-    transition: all .2s;
-  }
-
-  .nb:hover {
-    background: var(--nav-hover);
-    color: var(--nav-text);
-  }
-
-  .nb.act {
-    background: var(--nav-active);
-    color: var(--accent-light);
-    font-weight: 600;
-  }
-
-  .nb.act::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 60%;
-    background: var(--accent);
-    border-radius: 0 3px 3px 0;
-  }
-
-  .n-ico {
-    width: 30px;
-    height: 30px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.06);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    flex-shrink: 0;
-    transition: all .2s;
-  }
-
-  .nb:hover .n-ico,
-  .nb.act .n-ico {
-    background: var(--accent-soft);
-  }
-
-  .n-lbl {
-    flex: 1;
-    white-space: nowrap;
-    transition: opacity .2s;
-  }
-
-  .collapsed .n-lbl {
-    opacity: 0;
-    width: 0;
-    overflow: hidden;
-  }
-
-  .n-chev {
-    width: 13px;
-    height: 13px;
-    opacity: .35;
-    transform: rotate(-90deg);
-    transition: all .2s;
-    flex-shrink: 0;
-  }
-
-  .nb.act .n-chev {
-    transform: rotate(0deg);
-    opacity: .8;
-  }
-
-  .collapsed .n-chev {
-    display: none;
-  }
-
-  /* Tooltip in collapsed mode */
-  .collapsed .ni:hover::after {
-    content: attr(data-lbl);
-    position: absolute;
-    left: calc(var(--sidebar-collapsed) - 4px);
-    top: 50%;
-    transform: translateY(-50%);
-    background: var(--nav-bg);
-    color: var(--nav-text);
-    font-size: 12px;
-    font-weight: 600;
-    padding: 5px 10px;
-    border-radius: 6px;
-    white-space: nowrap;
-    box-shadow: var(--sh-lg);
-    border: 1px solid var(--nav-border);
-    z-index: 999;
-  }
-
-  /* Footer */
-  .s-foot {
-    border-top: 1px solid var(--nav-border);
-    padding: 10px;
-    flex-shrink: 0;
-    position: relative;
-  }
-
-  .u-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 7px;
-    border-radius: 9px;
-    cursor: pointer;
-    transition: background .2s;
-    /* overflow: hidden; */
-  }
-
-  .u-row:hover {
-    background: var(--nav-hover);
-  }
-
-  .avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    flex-shrink: 0;
-    background: linear-gradient(135deg, var(--accent), var(--purple));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 800;
-    color: #fff;
-  }
-
-  .u-info {
-    flex: 1;
-    overflow: hidden;
-  }
-
-  .u-name {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #fff;
-    white-space: nowrap;
-  }
-
-  .u-role {
-    font-size: 10.5px;
-    color: var(--nav-muted);
-    white-space: nowrap;
-  }
-
-  .collapsed .u-info {
-    display: none;
-  }
-
-  .foot-btns {
-    /* display: flex; */
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 7px;
-    padding-top: 7px;
-    border-top: 1px solid var(--nav-border);
-  }
-
-  .fb {
-    /* width: 30px;
-    height: 30px; */
-    border-radius: 7px;
-    border: none;
-    background: none;
-    color: var(--nav-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all .2s;
-  }
-
-  .fb:hover {
-    background: var(--nav-hover);
-    color: #fff;
-  }
-
-  .fb.danger:hover {
-    background: rgba(239, 68, 68, .15);
-    color: #ef4444;
-  }
-
-  .notif-pip {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #ef4444;
-    border: 1.5px solid var(--nav-bg);
-  }
-  .profile-popup{
-      position: absolute;
-    bottom: -1px;
-    z-index: 9999;
-    left: 61px;
-    width: 220px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    box-shadow: 0 8px 25px rgba(0, 0, 0, .15);
-    animation: fadeIn-4b029040 .15s ease;
+/* ── Header ────────────────────────────────────────── */
+.sn-header {
+  height: 62px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--nav-border);
+  flex-shrink: 0;
+  gap: 10px;
+}
+.sn-logo {
+  display: flex; align-items: center; gap: 10px; overflow: hidden; flex: 1; min-width: 0;
+}
+.logo-gem {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent-light));
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 14px var(--accent-glow);
+  position: relative; overflow: hidden;
+}
+.logo-gem span { font-weight: 800; font-size: 12px; color: #fff; letter-spacing: 0.5px; position: relative; z-index: 1; }
+.logo-gem::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+}
+.logo-text { display: flex; flex-direction: column; overflow: hidden; }
+.logo-name {
+  font-family: 'Sora', 'DM Sans', sans-serif;
+  font-size: 14.5px; font-weight: 800;
+  color: var(--nav-text); white-space: nowrap; line-height: 1.2;
+}
+.logo-badge {
+  font-size: 8px; font-weight: 800; letter-spacing: 1.5px;
+  color: var(--accent-light); background: var(--accent-badge);
+  padding: 1px 5px; border-radius: 4px;
+  display: inline-block; width: fit-content; margin-top: 2px;
+  border: 1px solid rgba(255,255,255,0.08);
 }
 
-.profile-head{
-  display:flex;
-  gap:10px;
-  align-items:center;
-  padding-bottom:10px;
-  border-bottom:1px solid var(--border);
+.collapse-btn {
+  width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+  border: 1px solid var(--nav-border); background: transparent;
+  color: var(--nav-muted); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all var(--tr);
+}
+.collapse-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ── Search ────────────────────────────────────────── */
+.sn-search {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--nav-border);
+  flex-shrink: 0;
+}
+.search-inner {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--input-bg);
+  border: 1px solid var(--nav-border);
+  border-radius: 9px; padding: 7px 10px;
+  transition: all var(--tr);
+  color: var(--nav-muted);
+}
+.search-inner.focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+  background: var(--nav-hover);
+  color: var(--nav-text);
+}
+.search-inner input {
+  background: none; border: none; outline: none;
+  color: var(--nav-text); font-size: 12px; font-family: inherit; width: 100%;
+}
+.search-inner input::placeholder { color: var(--nav-muted); }
+.search-clear {
+  background: none; border: none; color: var(--nav-muted);
+  cursor: pointer; padding: 0; display: flex; align-items: center;
+  transition: color 0.15s;
+}
+.search-clear:hover { color: var(--nav-text); }
+
+.sn-collapsed-search {
+  display: flex; align-items: center; justify-content: center;
+  height: 44px; margin: 8px;
+  border-radius: 9px; background: var(--nav-hover);
+  color: var(--nav-muted); cursor: pointer;
+  transition: all var(--tr);
+}
+.sn-collapsed-search:hover { background: var(--accent); color: #fff; }
+
+/* ── Scroll area ───────────────────────────────────── */
+.sn-scroll {
+  flex: 1; overflow-y: auto; padding: 8px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+.nav-group { margin-bottom: 4px; }
+.group-label {
+  padding: 12px 18px 5px;
+  font-size: 9px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 1.6px; color: var(--nav-muted); opacity: 0.55;
+  white-space: nowrap;
+}
+.group-divider {
+  height: 1px; background: var(--nav-border);
+  margin: 8px 12px; opacity: 0.5;
 }
 
-.avatar.big{
-  width:36px;
-  height:36px;
-  font-size:14px;
+/* ── Nav item ──────────────────────────────────────── */
+.nav-item { margin: 2px 8px; position: relative; }
+.active-bar {
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 60%; background: var(--accent);
+  border-radius: 0 3px 3px 0; z-index: 1;
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.nav-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 10px; border-radius: 9px; border: none;
+  background: transparent; color: var(--nav-muted);
+  font-size: var(--fs); font-weight: 500; font-family: inherit;
+  text-align: left; cursor: pointer;
+  transition: all var(--tr);
+  position: relative;
+}
+.nav-btn:hover { background: var(--nav-hover); color: var(--nav-text); }
+.nav-btn.active {
+  background: var(--nav-active);
+  color: var(--accent-light);
+  font-weight: 600;
 }
 
-.p-name{
-  font-weight:600;
-  color: var(--accent);
+/* collapsed: center the icon */
+.is-collapsed .nav-btn { padding: 9px; justify-content: center; }
+.is-collapsed .nav-item { margin: 2px 6px; }
+
+.nav-icon {
+  width: 30px; height: 30px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0; font-style: normal;
+  background: var(--nav-hover);
+  transition: all var(--tr);
+}
+.nav-btn:hover .nav-icon, .nav-btn.active .nav-icon {
+  background: var(--accent-badge);
+}
+.nav-btn.active .nav-icon { box-shadow: 0 2px 8px var(--accent-glow); }
+
+.nav-label-wrap {
+  display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow: hidden;
+}
+.nav-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-badge {
+  font-size: 9px; font-weight: 800; min-width: 16px; height: 16px;
+  background: var(--accent); color: #fff;
+  border-radius: 8px; padding: 0 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.nav-chev {
+  width: 11px; height: 11px; flex-shrink: 0;
+  color: var(--nav-muted); opacity: 0.6;
+  transition: transform var(--tr);
+}
+.nav-chev.rotated { transform: rotate(180deg); opacity: 1; color: var(--accent-light); }
+
+.badge-dot {
+  position: absolute; top: 6px; right: 6px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--nav-bg);
+  box-shadow: 0 0 6px var(--accent-glow);
 }
 
-.p-role{
-  font-size:12px;
-  opacity:.6;
-  color: white;
+.search-empty {
+  padding: 24px 16px; text-align: center;
+  font-size: 12px; color: var(--nav-muted);
 }
 
-.profile-menu{
-  margin-top:10px;
-  display:flex;
-  flex-direction:column;
-  gap:6px;
+/* ── Footer ────────────────────────────────────────── */
+.sn-footer {
+  border-top: 1px solid var(--nav-border);
+  padding: 10px 10px 12px;
+  flex-shrink: 0;
 }
-
-.profile-menu button{
-  background:none;
-  border:none;
-  text-align:left;
-  padding:6px 8px;
-  border-radius:6px;
-  cursor:pointer;
+.footer-actions {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 8px;
 }
-
-.profile-menu button:hover{
-  background:var(--hover);
+.footer-btn {
+  display: flex; align-items: center; gap: 6px;
+  flex: 1; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--nav-border); background: transparent;
+  color: var(--nav-muted); font-size: 11px; font-weight: 600;
+  font-family: inherit; cursor: pointer; transition: all var(--tr);
 }
+.footer-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.expand-btn { flex: 0; padding: 7px; }
 
-.profile-menu .danger{
-  color:#ff4d4d;
+/* User button */
+.user-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--nav-border); background: var(--nav-hover);
+  cursor: pointer; transition: all var(--tr);
 }
+.user-btn:hover, .user-btn.active { border-color: var(--accent); background: var(--nav-active); }
+.user-btn.collapsed { padding: 8px; justify-content: center; }
 
-@keyframes fadeIn{
-  from{opacity:0; transform:translateY(5px)}
-  to{opacity:1; transform:translateY(0)}
+.user-avatar {
+  width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent-light));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: #fff;
+  box-shadow: 0 2px 8px var(--accent-glow);
 }
-@media (max-width: 1024px){
+.user-info { flex: 1; overflow: hidden; text-align: left; }
+.user-name { display: block; font-size: 12.5px; font-weight: 700; color: var(--nav-text); white-space: nowrap; }
+.user-role { display: block; font-size: 10px; color: var(--nav-muted); white-space: nowrap; margin-top: 1px; }
+.user-chev { width: 11px; height: 11px; color: var(--nav-muted); flex-shrink: 0; transition: transform var(--tr); }
+.user-chev.rotated { transform: rotate(180deg); color: var(--accent-light); }
 
-  .sidenav{
-    width: 220px;
-  }
-
-  .logo-name{
-    font-size:14px;
-  }
-
-  .n-lbl{
-    font-size:12px;
-  }
-
+/* ── Profile Popup ─────────────────────────────────── */
+.profile-popup {
+  position: absolute; bottom: calc(100% + 8px); left: 0; right: 0;
+  background: var(--pop-bg);
+  border: 1px solid var(--pop-border);
+  border-radius: 14px; padding: 6px;
+  box-shadow: var(--shadow);
+  z-index: 9999;
 }
-@media (max-width: 480px){
-
-  .avatar{
-    width:30px;
-    height:30px;
-    font-size:10px;
-  }
-
-  .profile-popup{
-    width:200px;
-    left:5px;
-    bottom:65px;
-  }
-
-  .u-name{
-    font-size:11px;
-  }
-
-  .u-role{
-    font-size:9px;
-  }
+.profile-popup.popup-right {
+  left: calc(100% + 10px); bottom: 0; right: auto; width: 230px;
 }
-/* Footer */
-.s-foot{
-  position:relative;
-  padding:12px;
+.pp-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px 12px;
 }
-   
-.profile-popup{
-  position:absolute;
-  bottom:60px;
-  left:10px;
-  width:240px;
-  background:#ffffff;
-  border-radius:14px;
-  box-shadow:0 10px 35px rgba(0,0,0,0.15);
-  padding:16px;
-  animation:popupFade 0.2s ease;
-  border:1px solid #f1f1f1;
-  z-index:100;
+.pp-avatar {
+  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent-light));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #fff;
 }
+.pp-info { flex: 1; overflow: hidden; }
+.pp-name { font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.pp-email { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-status { font-size: 10px; color: var(--success); font-weight: 700; white-space: nowrap; }
+.pp-divider { height: 1px; background: var(--border); margin: 4px 0; }
+.pp-menu { display: flex; flex-direction: column; gap: 2px; }
+.pp-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 10px; border-radius: 9px;
+  border: none; background: transparent;
+  color: var(--text2); font-size: 13px; font-weight: 500;
+  font-family: inherit; cursor: pointer; text-align: left;
+  transition: all 0.15s;
+}
+.pp-btn svg { width: 15px; height: 15px; opacity: 0.55; flex-shrink: 0; }
+.pp-btn:hover { background: var(--hover); color: var(--accent); }
+.pp-btn:hover svg { opacity: 1; }
+.pp-btn.danger { color: var(--danger); margin-top: 2px; }
+.pp-btn.danger:hover { background: var(--danger-bg); }
 
-/* Arrow */
-.profile-popup::after{
-  content:"";
-  position:absolute;
-  bottom:-8px;
-  left:20px;
-  width:16px;
-  height:16px;
-  background:white;
-  transform:rotate(45deg);
-  border-right:1px solid #f1f1f1;
-  border-bottom:1px solid #f1f1f1;
+/* ── Collapsed footer icons ───────────────────────── */
+.collapsed-footer-icons {
+  display: flex; flex-direction: column; gap: 6px; margin-top: 8px;
 }
+.cf-btn {
+  width: 100%; height: 32px; border-radius: 8px;
+  border: 1px solid var(--nav-border); background: transparent;
+  color: var(--nav-muted); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all var(--tr);
+}
+.cf-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-/* Header */
-.profile-head{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding-bottom:12px;
-  border-bottom:1px solid #f1f1f1;
-}
+/* ── Transitions ───────────────────────────────────── */
+.fade-slide-enter-active, .fade-slide-leave-active { transition: all 0.18s ease; }
+.fade-slide-enter-from, .fade-slide-leave-to { opacity: 0; transform: translateX(-6px); }
 
-/* Big Avatar */
-.avatar.big{
-  width:46px;
-  height:46px;
-  font-weight:600;
-  background:#6366f1;
-  color:white;
-}
+.height-fade-enter-active, .height-fade-leave-active { transition: all 0.22s ease; overflow: hidden; }
+.height-fade-enter-from, .height-fade-leave-to { opacity: 0; max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+.height-fade-enter-to, .height-fade-leave-from { max-height: 200px; }
 
-/* Name */
-.p-name{
-  font-weight:600;
-  font-size:15px;
-}
+.popup-enter-active, .popup-leave-active { transition: all 0.2s cubic-bezier(.16,1,.3,1); }
+.popup-enter-from, .popup-leave-to { opacity: 0; transform: translateY(8px) scale(0.97); }
 
-/* Role */
-.p-role{
-  font-size:12px;
-  color:#64748b;
-}
-
-/* Menu */
-.profile-menu{
-  margin-top:10px;
-  display:flex;
-  flex-direction:column;
-}
-
-.profile-menu button{
-  padding:9px 10px;
-  border:none;
-  background:none;
-  text-align:left;
-  border-radius:8px;
-  font-size:14px;
-  cursor:pointer;
-  transition:0.2s;
-}
-
-.profile-menu button:hover{
-  background:#f3f4f6;
-}
-
-/* Logout */
-.profile-menu .danger{
-  color:#ef4444;
-}
-
-.profile-menu .danger:hover{
-  background:#fee2e2;
-}
-
-/* Animation */
-@keyframes popupFade{
-  from{
-    opacity:0;
-    transform:translateY(8px) scale(0.98);
-  }
-  to{
-    opacity:1;
-    transform:translateY(0) scale(1);
-  }
-}
-/* ── Large Devices (Desktops) ── */
-@media (min-width: 1200px) {
-  .sidenav {
-    width: var(--sidebar-width);
-  }
-  .s-search input {
-    font-size: 13px;
-  }
-  .n-lbl {
-    font-size: 14px;
-  }
-  .profile-popup {
-    width: 240px;
-    left: 10px;
-    bottom: 60px;
-  }
-}
-
-/* ── Medium Devices (Tablets / iPads) ── */
-@media (max-width: 1024px) {
-  .sidenav {
-    width: 220px;
-  }
-  .logo-name {
-    font-size: 14px;
-  }
-  .n-lbl {
-    font-size: 12px;
-  }
-  .profile-popup {
-    width: 220px;
-    left: 10px;
-    bottom: 55px;
-  }
-  .avatar.big {
-    width: 40px;
-    height: 40px;
-    font-size: 13px;
-  }
-}
-
-/* ── Small Devices (Large Phones / Small Tablets) ── */
+/* ── Responsive ────────────────────────────────────── */
 @media (max-width: 768px) {
-  .sidenav {
-    width: 200px;
-  }
-  .logo-name {
-    font-size: 13px;
-  }
-  .n-lbl {
-    font-size: 11px;
-  }
-  .profile-popup {
-    width: 200px;
-    left: 5px;
-    bottom: 50px;
-  }
-  .avatar.big {
-    width: 36px;
-    height: 36px;
-    font-size: 12px;
-  }
-}
-
-/* ── Extra Small Devices (Phones) ── */
-@media (max-width: 480px) {
-  .sidenav {
-    width: 180px;
-  }
-  .logo-name {
-    font-size: 12px;
-  }
-  .n-lbl {
-    font-size: 10px;
-  }
-  .avatar {
-    width: 30px;
-    height: 30px;
-    font-size: 10px;
-  }
-  .profile-popup {
-    width: 180px;
-    left: 5px;
-    bottom: 45px;
-  }
-  .avatar.big {
-    width: 32px;
-    height: 32px;
-    font-size: 11px;
-  }
-  .p-name {
-    font-size: 13px;
-  }
-  .p-role {
-    font-size: 10px;
-  }
-}
-
-/* ── Extra Large Devices (Wide Monitors) ── */
-@media (min-width: 1600px) {
-  .sidenav {
-    width: 280px;
-  }
-  .n-lbl {
-    font-size: 15px;
-  }
-  .profile-popup {
-    width: 260px;
-    left: 15px;
-  }
+  .sidenav { position: fixed; left: 0; top: 0; z-index: 500; }
 }
 </style>

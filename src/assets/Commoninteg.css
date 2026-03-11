@@ -1,572 +1,282 @@
 /* ==========================================================================
-   INTEGRATED DESIGN SYSTEM (Prefix: .intg-)
-   Version 2.0 - Production Framework
-   Includes: Tokens, Themes, Shell, Buttons, Badges, & Responsive Utilities
+   INTEGRATED DESIGN SYSTEM — Commoninteg.css
+   All tokens now driven by Pinia store via CSS variables on #app.
+   These overrides ensure legacy intg- classes still work with new tokens.
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   1. VARIABLES & THEMES
-   -------------------------------------------------------------------------- */
-:root {
-  /* Layout Constants */
-  --intg-sidebar-width: 260px;
-  --intg-sidebar-collapsed: 68px;
-  --intg-topbar-height: 64px;
-  --intg-transition: 0.25s cubic-bezier(.4, 0, .2, 1);
-  --font-size-base: 14px;
-  --intg-radius: 10px;
+/* ── Google Fonts ────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-  /* Z-Index Scale */
-  --intg-z-hide: -1;
-  --intg-z-base: 1;
-  --intg-z-nav: 100;
-  --intg-z-header: 200;
-  --intg-z-fab: 300;
-  --intg-z-overlay: 400;
-  --intg-z-panel: 500;
-  --intg-z-tooltip: 600;
+/* ── Base reset ──────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
 
-  /* Light Theme Palette */
-  --intg-bg: #f3f6fc;
-  --intg-surface: #ffffff;
-  --intg-surface2: #f8fafc;
-  --intg-border: #e2e8f0;
-  --intg-text: #0f172a;
-  --intg-text2: #334155;
-  --intg-text-muted: #64748b;
-  --intg-hover: #f1f5f9;
-
-  /* Nav Specifics (Darker sidebar even in light mode for contrast) */
-  --intg-nav-bg: #0f172a;
-  --intg-nav-text: #f1f5f9;
-  --intg-nav-muted: #94a3b8;
-  --intg-nav-border: rgba(255, 255, 255, 0.08);
-  --intg-nav-hover: rgba(255, 255, 255, 0.06);
-  --intg-nav-active: rgba(255, 255, 255, 0.1);
-
-  /* Status Colors (Light Mode) */
-  --intg-green: #10b981;    --intg-green-soft: rgba(16, 185, 129, 0.1);
-  --intg-amber: #f59e0b;    --intg-amber-soft: rgba(245, 158, 11, 0.1);
-  --intg-red: #ef4444;      --intg-red-soft: rgba(239, 68, 68, 0.1);
-  --intg-purple: #8b5cf6;   --intg-purple-soft: rgba(139, 92, 246, 0.1);
-
-  /* Shadow Scale */
-  --intg-sh-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --intg-sh-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --intg-sh-lg: 0 10px 30px rgba(0, 0, 0, 0.12);
-  --intg-sh-xl: 0 20px 50px rgba(0, 0, 0, 0.15);
-
-  /* Default Accent (Blue) */
-  --intg-accent: #3b82f6;
-  --intg-accent-dark: #2563eb;
-  --intg-accent-light: #60a5fa;
-  --intg-accent-glow: rgba(59, 130, 246, 0.3);
-  --intg-accent-soft: rgba(59, 130, 246, 0.12);
-  --intg-accent-badge: rgba(59, 130, 246, 0.15);
-  
-  --intg-font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-
-
-  /* Light Theme Defaults */
-    --bg:         #f0f4fb;
-    --surface:    #ffffff;
-    --surface2:   #f8fafc;
-    --border:     #e2e8f0;
-    --text:       #0d1117;
-    --text2:      #334155;
-    --text-muted: #64748b;
-    --hover:      #f1f5f9;
-
-    --nav-bg:     #111827;
-    --nav-text:   #e2e8f0;
-    --nav-muted:  #94a3b8;
-    --nav-border: rgba(255,255,255,0.08);
-    --nav-hover:  rgba(255,255,255,0.07);
-    --nav-active: rgba(99,179,237,0.15);
-
-    --accent:        #3b82f6;
-    --accent-dark:   #2563eb;
-    --accent-light:  #60a5fa;
-    --accent-glow:   rgba(59,130,246,0.28);
-    --accent-soft:   rgba(59,130,246,0.10);
-    --accent-badge:  rgba(59,130,246,0.12);
-    --panel: #1f2937;
-
-    --green: #10b981; --green-soft: rgba(16,185,129,0.12);
-    --amber: #f59e0b; --amber-soft: rgba(245,158,11,0.12);
-    --red:   #ef4444; --red-soft:   rgba(239,68,68,0.12);
-    --purple:#8b5cf6; --purple-soft:rgba(139,92,246,0.12);
-
-    --sh-sm: 0 1px 3px rgba(0,0,0,0.06);
-    --sh-md: 0 4px 16px rgba(0,0,0,0.08);
-    --sh-lg: 0 12px 40px rgba(0,0,0,0.12);
-    --sh-xl: 0 24px 64px rgba(0,0,0,0.14);
-    --sidebar-collapsed:69px;
-      --topbar-height: 62px;
+html {
+  font-size: var(--fs, 13px);   /* controlled by store */
+  height: 100%;
 }
 
-/* ══ ACCENT COLOR OVERRIDES ══ */
-[data-color="blue"]    { --intg-accent:#3b82f6; --intg-accent-dark:#1d4ed8; --intg-accent-light:#93c5fd; --intg-accent-soft:rgba(59,130,246,0.1); }
-[data-color="violet"]  { --intg-accent:#7c3aed; --intg-accent-dark:#5b21b6; --intg-accent-light:#c4b5fd; --intg-accent-soft:rgba(124,58,237,0.1); }
-[data-color="emerald"] { --intg-accent:#10b981; --intg-accent-dark:#047857; --intg-accent-light:#6ee7b7; --intg-accent-soft:rgba(16,185,129,0.1); }
-[data-color="rose"]    { --intg-accent:#f43f5e; --intg-accent-dark:#be123c; --intg-accent-light:#fda4af; --intg-accent-soft:rgba(244,63,94,0.1); }
-[data-color="amber"]   { --intg-accent:#f59e0b; --intg-accent-dark:#b45309; --intg-accent-light:#fcd34d; --intg-accent-soft:rgba(245,158,11,0.1); }
-
-/* ══ DARK MODE ══ */
-[data-theme="dark"] {
-  --intg-bg: #0b1120;
-  --intg-surface: #131c2f;
-  --intg-surface2: #1e293b;
-  --intg-border: #2d3748;
-  --intg-text: #f8fafc;
-  --intg-text2: #cbd5e1;
-  --intg-text-muted: #64748b;
-  --intg-hover: #1e293b;
-
-  --intg-nav-bg: #030712;
-  --intg-nav-border: rgba(255, 255, 255, 0.05);
-
-  /* Status Color Tweaks for Dark BG */
-  --intg-green-soft: rgba(16, 185, 129, 0.15);
-  --intg-amber-soft: rgba(245, 158, 11, 0.15);
-  --intg-red-soft: rgba(239, 68, 68, 0.15);
-
-  --intg-sh-md: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --intg-sh-lg: 0 10px 30px rgba(0, 0, 0, 0.4);
-}
-
-/* --------------------------------------------------------------------------
-   2. BASE & RESET
-   -------------------------------------------------------------------------- */
-* { box-sizing: border-box; }
-html { font-size: var(--font-size-base); }
 body {
-  font-family: var(--intg-font);
-  background: var(--intg-bg);
-  color: var(--intg-text);
+  font-family: 'Sora', 'DM Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background: var(--bg, #09101f);
+  color: var(--text, #eef2f7);
   margin: 0;
-  line-height: 1.5;
-  transition: background 0.3s, color 0.3s;
+  line-height: 1.55;
+  height: 100%;
+  transition: background var(--tr, .22s), color var(--tr, .22s);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* --------------------------------------------------------------------------
-   3. BUTTONS
-   -------------------------------------------------------------------------- */
-.intg-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.65rem 1.25rem;
-  border-radius: var(--intg-radius);
-  font-weight: 600;
-  font-size: 0.875rem;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: all var(--intg-transition);
-  gap: 0.6rem;
-  font-family: inherit;
-  white-space: nowrap;
-  user-select: none;
+/* ── Z-index scale ───────────────────────────────────────────────────────── */
+:root {
+  --intg-z-hide:    -1;
+  --intg-z-base:     1;
+  --intg-z-nav:    100;
+  --intg-z-header: 200;
+  --intg-z-fab:    300;
+  --intg-z-overlay:400;
+  --intg-z-panel:  500;
+  --intg-z-tooltip:600;
+  --intg-radius: 10px;
 }
 
-.intg-btn:active { transform: scale(0.97); }
-.intg-btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); transform: none; }
-
-/* Primary (Accent) */
-.intg-btn-primary { 
-  background: var(--intg-accent); 
-  color: #ffffff; 
-  box-shadow: 0 2px 4px var(--intg-accent-soft);
+/* ── App shell ───────────────────────────────────────────────────────────── */
+.intg-app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
 }
-.intg-btn-primary:hover { 
-  background: var(--intg-accent-dark); 
-  box-shadow: 0 4px 12px var(--intg-accent-glow);
-}
-
-/* Secondary (Neutral) */
-.intg-btn-secondary { 
-  background: var(--intg-surface2); 
-  color: var(--intg-text); 
-  border-color: var(--intg-border);
-}
-.intg-btn-secondary:hover {   
-  background: var(--intg-hover); 
-  border-color: var(--intg-text-muted);
-}
-
-/* Danger (Red) */
-.intg-btn-danger { 
-  background: var(--intg-red-soft); 
-  color: var(--intg-red); 
-}
-.intg-btn-danger:hover { 
-  background: var(--intg-red); 
-  color: #ffffff; 
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
-}
-
-/* Outline */
-.intg-btn-outline { 
-  background: transparent; 
-  border-color: var(--intg-border); 
-  color: var(--intg-text); 
-}
-.intg-btn-outline:hover { 
-  border-color: var(--intg-accent); 
-  color: var(--intg-accent); 
-  background: var(--intg-accent-soft);
-}
-
-/* --------------------------------------------------------------------------
-   4. BADGES & TAGS
-   -------------------------------------------------------------------------- */
-.intg-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.65rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  gap: 4px;
-}
-
-.intg-tag-primary { background: var(--intg-accent-soft); color: var(--intg-accent); }
-.intg-tag-success { background: var(--intg-green-soft); color: var(--intg-green); }
-.intg-tag-warning { background: var(--intg-amber-soft); color: var(--intg-amber); }
-.intg-tag-danger  { background: var(--intg-red-soft); color: var(--intg-red); }
-.intg-tag-purple  { background: var(--intg-purple-soft); color: var(--intg-purple); }
-
-/* Dot variation */
-.intg-tag-dot::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-/* --------------------------------------------------------------------------
-   5. APP LAYOUT
-   -------------------------------------------------------------------------- */
-.intg-app { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
 
 .intg-sidebar {
-  width: var(--intg-sidebar-width);
-  height: 100%;
-  background: var(--intg-nav-bg);
-  border-right: 1px solid var(--intg-nav-border);
-  transition: width var(--intg-transition);
-  display: flex;
-  flex-direction: column;
+  width: var(--sidebar-w, 240px);
   flex-shrink: 0;
-  z-index: var(--intg-z-nav);
+  transition: width var(--tr);
+  overflow: hidden;
 }
 
 .intg-main {
   flex: 1;
   overflow-y: auto;
-  padding: 2rem;
-  background: var(--intg-bg);
+  padding: var(--pad, 24px);
+  background: var(--bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
-.intg-card {
-  background: var(--intg-surface);
-  border: 1px solid var(--intg-border);
-  border-radius: 12px;
-  padding: 1.5rem;
-  box-shadow: var(--intg-sh-sm);
-}
-
-/* --------------------------------------------------------------------------
-   6. RESPONSIVE MEDIA QUERIES
-   -------------------------------------------------------------------------- */
-
-/* XL Desktop (1440px+) */
-@media (min-width: 1440px) {
-  .intg-main-container { max-width: 1280px; margin: 0 auto; }
-}
-
-/* Laptop / Small Desktop (1024px to 1200px) */
-@media (max-width: 1200px) {
-  .intg-cols-4 { grid-template-columns: repeat(3, 1fr); }
-  :root { --intg-sidebar-width: 240px; }
-}
-
-/* Tablet Landscape (768px to 1024px) */
-@media (max-width: 1024px) {
-  .intg-sidebar { width: var(--intg-sidebar-collapsed); }
-  .intg-nav-label { display: none; }
-  .intg-cols-3 { grid-template-columns: repeat(2, 1fr); }
-}
-
-/* Tablet Portrait & Mobile (Below 768px) */
-@media (max-width: 768px) {
-  .intg-sidebar {
-    position: fixed;
-    left: 0;
-    transform: translateX(-100%);
-    box-shadow: var(--intg-sh-xl);
-  }
-  
-  /* When class added via JS for mobile menu */
-  .intg-app.mobile-nav-open .intg-sidebar {
-    transform: translateX(0);
-    width: 280px;
-  }
-
-  .intg-grid { grid-template-columns: 1fr !important; }
-  .intg-main { padding: 1.25rem; }
-  
-  .intg-hide-mobile { display: none !important; }
-}
-
-/* Tiny Phones (Below 480px) */
-@media (max-width: 480px) {
-  .intg-btn { width: 100%; } /* Stack buttons on tiny screens */
-  .intg-card { padding: 1rem; }
-  .intg-text-2xl { font-size: 1.25rem; }
-}
-
-/* --------------------------------------------------------------------------
-   7. UTILITY CLASSES
-   -------------------------------------------------------------------------- */
-.intg-flex { display: flex; }
-.intg-flex-col { flex-direction: column; }
-.intg-items-center { align-items: center; }
-.intg-justify-between { justify-content: space-between; }
-.intg-gap-2 { gap: 0.5rem; }
-.intg-gap-4 { gap: 1rem; }
-
-.intg-grid { display: grid; gap: 1.5rem; }
-.intg-cols-2 { grid-template-columns: repeat(2, 1fr); }
-.intg-cols-3 { grid-template-columns: repeat(3, 1fr); }
-.intg-cols-4 { grid-template-columns: repeat(4, 1fr); }
-
-.intg-text-success { color: var(--intg-green); }
-.intg-text-danger  { color: var(--intg-red); }
-.intg-text-warning { color: var(--intg-amber); }
-.intg-text-muted   { color: var(--intg-text-muted); }
-
-.intg-m-0 { margin: 0; }
-.intg-mt-4 { margin-top: 1rem; }
-.intg-mb-4 { margin-bottom: 1rem; }
-
-/* --------------------------------------------------------------------------
-   8. TYPOGRAPHY (NEW)
-   -------------------------------------------------------------------------- */
-.intg-h1, .intg-h2, .intg-h3, .intg-h4 { 
-  margin: 0; 
-  font-weight: 800; 
-  line-height: 1.2; 
-  color: var(--intg-text); 
-  letter-spacing: -0.02em;
-}
-.intg-h1 { font-size: 2.5rem; }
-.intg-h2 { font-size: 2rem; }
-.intg-h3 { font-size: 1.5rem; }
-.intg-h4 { font-size: 1.25rem; }
-
-.intg-body-lg { font-size: 1.1rem; color: var(--intg-text2); }
-.intg-body-sm { font-size: 0.85rem; color: var(--intg-text-muted); }
-
-/* --------------------------------------------------------------------------
-   9. NAVIGATION COMPONENTS (NEW)
-   -------------------------------------------------------------------------- */
-.intg-nav-group { padding: 1rem 0; }
-.intg-nav-header { 
-  padding: 0 1.5rem 0.5rem; 
-  font-size: 0.7rem; 
-  font-weight: 800; 
-  color: var(--intg-nav-muted); 
-  text-transform: uppercase; 
-  letter-spacing: 0.1em;
-}
-
-.intg-nav-item {
-  display: flex;
-  align-items: center;
-  padding: 0.75rem 1.25rem;
-  margin: 0.2rem 0.75rem;
-  border-radius: 8px;
-  color: var(--intg-nav-muted);
-  text-decoration: none;
-  transition: all var(--intg-transition);
-  cursor: pointer;
-  gap: 12px;
-}
-
-.intg-nav-item:hover {
-  background: var(--intg-nav-hover);
-  color: var(--intg-nav-text);
-}
-
-.intg-nav-item.active {
-  background: var(--intg-nav-active);
-  color: #fff;
-  font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--intg-accent);
-}
-
-.intg-nav-icon {
-  font-size: 1.2rem;
-  width: 24px;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-/* --------------------------------------------------------------------------
-   10. FORMS & INPUTS (NEW)
-   -------------------------------------------------------------------------- */
-.intg-field { margin-bottom: 1.25rem; }
-.intg-label { 
-  display: block; 
-  font-size: 0.85rem; 
-  font-weight: 700; 
-  margin-bottom: 0.5rem; 
-  color: var(--intg-text2);
-}
-
-.intg-input, .intg-select, .intg-textarea {
-  width: 100%;
-  background: var(--intg-surface);
-  border: 1px solid var(--intg-border);
-  padding: 0.75rem 1rem;
-  border-radius: var(--intg-radius);
-  color: var(--intg-text);
-  font-family: inherit;
-  font-size: 0.95rem;
-  transition: all var(--intg-transition);
-}
-
-.intg-input:focus, .intg-select:focus {
-  outline: none;
-  border-color: var(--intg-accent);
-  box-shadow: 0 0 0 4px var(--intg-accent-soft);
-}
-
-.intg-input::placeholder { color: var(--intg-text-muted); opacity: 0.6; }
-
-/* --------------------------------------------------------------------------
-   11. OVERLAYS & MODALS (NEW)
-   -------------------------------------------------------------------------- */
-.intg-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.5);
-  backdrop-filter: blur(4px);
-  z-index: var(--intg-z-overlay);
-  display: flex;
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.intg-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
-  animation: intg-fade-in 0.2s ease-out;
+  padding: 0.6rem 1.2rem;
+  border-radius: var(--intg-radius);
+  font-weight: 700;
+  font-size: 0.875rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--intg-transition, var(--tr));
+  gap: 0.5rem;
+  font-family: inherit;
+  white-space: nowrap;
+  user-select: none;
+}
+.intg-btn:active  { transform: scale(0.97); }
+.intg-btn:disabled{ opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.intg-btn-primary {
+  background: var(--intg-accent, var(--accent));
+  color: #fff;
+  box-shadow: 0 2px 8px var(--intg-accent-soft, var(--accent-soft));
+}
+.intg-btn-primary:hover {
+  background: var(--intg-accent-dark, var(--accent-dark));
+  box-shadow: 0 4px 16px var(--intg-accent-glow, var(--accent-glow));
 }
 
-.intg-modal {
-  background: var(--intg-surface);
-  border-radius: 16px;
+.intg-btn-secondary {
+  background: var(--intg-surface2, var(--surface2));
+  color: var(--intg-text, var(--text));
+  border-color: var(--intg-border, var(--border));
+}
+.intg-btn-secondary:hover {
+  background: var(--intg-hover, var(--hover));
+  border-color: var(--intg-text-muted, var(--text-muted));
+}
+
+.intg-btn-danger {
+  background: var(--intg-red-soft, var(--red-soft));
+  color: var(--intg-red, var(--red));
+}
+.intg-btn-danger:hover {
+  background: var(--intg-red, var(--red));
+  color: #fff;
+}
+
+.intg-btn-outline {
+  background: transparent;
+  border-color: var(--intg-border, var(--border));
+  color: var(--intg-text, var(--text));
+}
+.intg-btn-outline:hover {
+  border-color: var(--intg-accent, var(--accent));
+  color: var(--intg-accent, var(--accent));
+  background: var(--intg-accent-soft, var(--accent-soft));
+}
+
+/* ── Badges & Tags ───────────────────────────────────────────────────────── */
+.intg-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  gap: 4px;
+}
+.intg-tag-primary { background: var(--intg-accent-soft, var(--accent-soft)); color: var(--intg-accent, var(--accent)); }
+.intg-tag-success { background: var(--intg-green-soft, var(--green-soft)); color: var(--intg-green, var(--green)); }
+.intg-tag-warning { background: var(--intg-amber-soft, var(--amber-soft)); color: var(--intg-amber, var(--amber)); }
+.intg-tag-danger  { background: var(--intg-red-soft, var(--red-soft)); color: var(--intg-red, var(--red)); }
+.intg-tag-purple  { background: var(--intg-purple-soft, var(--purple-soft)); color: var(--intg-purple, var(--purple)); }
+
+/* ── Inputs & Selects ────────────────────────────────────────────────────── */
+.intg-input, .intg-select, .intg-textarea {
   width: 100%;
-  max-width: 500px;
-  box-shadow: var(--intg-sh-xl);
-  overflow: hidden;
-  animation: intg-slide-up 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: var(--intg-surface, var(--surface));
+  border: 1px solid var(--intg-border, var(--border));
+  padding: 0.65rem 1rem;
+  border-radius: var(--intg-radius);
+  color: var(--intg-text, var(--text));
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: all var(--intg-transition, var(--tr));
+  outline: none;
 }
-
-.intg-modal-header { padding: 1.5rem; border-bottom: 1px solid var(--intg-border); display: flex; justify-content: space-between; align-items: center; }
-.intg-modal-body { padding: 1.5rem; }
-.intg-modal-footer { padding: 1.25rem 1.5rem; background: var(--intg-surface2); border-top: 1px solid var(--intg-border); display: flex; justify-content: flex-end; gap: 0.75rem; }
-
-/* --------------------------------------------------------------------------
-   12. SKELETON & ANIMATIONS (NEW)
-   -------------------------------------------------------------------------- */
-.intg-skeleton {
-  background: linear-gradient(90deg, var(--intg-hover) 25%, var(--intg-border) 50%, var(--intg-hover) 75%);
-  background-size: 200% 100%;
-  animation: intg-skeleton-loading 1.5s infinite linear;
-  border-radius: 4px;
+.intg-input:focus, .intg-select:focus {
+  border-color: var(--intg-accent, var(--accent));
+  box-shadow: 0 0 0 3px var(--intg-accent-soft, var(--accent-soft));
 }
+.intg-input::placeholder { color: var(--intg-text-muted, var(--text-muted)); opacity: 0.6; }
 
-@keyframes intg-skeleton-loading {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
+/* ── Cards ───────────────────────────────────────────────────────────────── */
+.intg-card {
+  background: var(--intg-surface, var(--surface));
+  border: 1px solid var(--intg-border, var(--border));
+  border-radius: 14px;
+  padding: var(--pad, 20px);
+  transition: box-shadow var(--tr);
 }
+.intg-card:hover { box-shadow: var(--sh-sm); }
 
-@keyframes intg-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes intg-slide-up { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-
-
-
-/* ========================================================================== 
-   13. TABLES
-   -------------------------------------------------------------------------- */
+/* ── Table ───────────────────────────────────────────────────────────────── */
 .intg-table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--intg-surface);
-  color: var(--intg-text2);
-  font-size: 0.9rem;
-  border-radius: var(--intg-radius);
-  overflow: hidden;
-  box-shadow: var(--intg-sh-sm);
+  background: var(--intg-surface, var(--surface));
+  color: var(--intg-text2, var(--text2));
+  font-size: 0.875rem;
 }
-
-.intg-table th,
-.intg-table td {
-  padding: 0.75rem 1rem;
+.intg-table th, .intg-table td {
+  padding: 0.7rem 1rem;
   text-align: left;
-  border-bottom: 1px solid var(--intg-border);
+  border-bottom: 1px solid var(--intg-border, var(--border));
 }
-
 .intg-table th {
-  background: var(--intg-surface2);
-  font-weight: 700;
-  color: var(--intg-text-muted);
+  background: var(--intg-surface2, var(--surface2));
+  font-weight: 800;
+  color: var(--intg-text-muted, var(--text-muted));
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  font-size: 0.75rem;
+}
+.intg-table tbody tr:hover { background: var(--intg-hover, var(--hover)); }
+
+/* ── Typography ──────────────────────────────────────────────────────────── */
+.intg-h1, .intg-h2, .intg-h3, .intg-h4 {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  font-family: 'Sora', sans-serif;
+}
+.intg-h1 { font-size: 2.2rem; }
+.intg-h2 { font-size: 1.75rem; }
+.intg-h3 { font-size: 1.35rem; }
+.intg-h4 { font-size: 1.1rem; }
+.intg-body-sm { font-size: 0.825rem; color: var(--text-muted); }
+
+/* ── Utility classes ─────────────────────────────────────────────────────── */
+.intg-flex            { display: flex; }
+.intg-flex-col        { flex-direction: column; }
+.intg-items-center    { align-items: center; }
+.intg-justify-between { justify-content: space-between; }
+.intg-gap-2           { gap: 0.5rem; }
+.intg-gap-4           { gap: 1rem; }
+.intg-gap-6           { gap: 1.5rem; }
+.intg-grid            { display: grid; gap: 1rem; }
+.intg-cols-2          { grid-template-columns: repeat(2, 1fr); }
+.intg-cols-3          { grid-template-columns: repeat(3, 1fr); }
+.intg-cols-4          { grid-template-columns: repeat(4, 1fr); }
+.intg-text-success    { color: var(--green); }
+.intg-text-danger     { color: var(--red); }
+.intg-text-warning    { color: var(--amber); }
+.intg-text-muted      { color: var(--text-muted); }
+.flex-wrap            { flex-wrap: wrap; }
+
+/* ── Modals & Overlays ───────────────────────────────────────────────────── */
+.intg-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: var(--intg-z-overlay);
+  display: flex; align-items: center; justify-content: center;
+  padding: 1rem;
+  animation: intg-fade-in 0.2s ease-out;
+}
+.intg-modal {
+  background: var(--surface);
+  border-radius: 16px;
+  width: 100%; max-width: 520px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: intg-slide-up 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border: 1px solid var(--border);
+}
+.intg-modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.intg-modal-body   { padding: 1.5rem; }
+.intg-modal-footer { padding: 1rem 1.5rem; background: var(--surface2); border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 0.75rem; }
+
+/* ── Skeleton ────────────────────────────────────────────────────────────── */
+.intg-skeleton {
+  background: linear-gradient(90deg, var(--hover) 25%, var(--border) 50%, var(--hover) 75%);
+  background-size: 200% 100%;
+  animation: intg-skeleton 1.5s infinite linear;
+  border-radius: 6px;
 }
 
-.intg-table tbody tr:hover {
-  background: var(--intg-hover);
+/* ── Animations ──────────────────────────────────────────────────────────── */
+@keyframes intg-fade-in    { from { opacity: 0; } to { opacity: 1; } }
+@keyframes intg-slide-up   { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes intg-skeleton   { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .intg-main     { padding: 1rem; }
+  .intg-grid     { grid-template-columns: 1fr !important; }
+  .intg-cols-2, .intg-cols-3, .intg-cols-4 { grid-template-columns: 1fr; }
+  .intg-hide-mobile { display: none !important; }
+}
+@media (max-width: 480px) {
+  .intg-btn { width: 100%; }
 }
 
-.intg-table-striped tbody tr:nth-child(odd) {
-  background: var(--intg-surface2);
-}
-
-.intg-table-bordered th,
-.intg-table-bordered td {
-  border: 1px solid var(--intg-border);
-}
-
-.intg-table-small th,
-.intg-table-small td {
-  padding: 0.5rem 0.75rem;
-  font-size: 0.85rem;
-}
-
-.intg-table-responsive {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.intg-table .intg-tag {
-  margin: 0; /* use tags inside table cells without extra spacing */
-}
-
-/* Dark mode table overrides */
-[data-theme="dark"] .intg-table {
-  background: var(--intg-surface);
-  color: var(--intg-text2);
-}
-
-[data-theme="dark"] .intg-table th {
-  background: var(--intg-surface2);
-  color: var(--intg-text-muted);
-  border-bottom: 1px solid var(--intg-border);
-}
-
-[data-theme="dark"] .intg-table tbody tr:hover {
-  background: var(--intg-hover);
-}
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar       { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar, rgba(255,255,255,.08)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-soft); }
